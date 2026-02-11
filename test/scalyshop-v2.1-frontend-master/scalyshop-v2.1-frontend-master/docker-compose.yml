@@ -1,0 +1,43 @@
+name: scalyshop
+
+services:
+  mongo:
+    image: mongo:8
+    container_name: scaly-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  backend:
+    build:
+      context: ./scalyshop-v2-backend
+    ports:
+      - "5045:5045"
+    environment:
+      BACKEND_PORT: 5045
+      MONGODB_HOST: mongo
+      MONGODB_DB: scalyDB
+    depends_on:
+      - mongo
+
+
+  frontend:
+    build:
+      context: ./scalyshop-v2.1-frontend
+    container_name: scaly-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5046:80"
+
+volumes:
+  mongo_data:
